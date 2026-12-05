@@ -31,6 +31,8 @@ interface CampaignRow {
   app_participation_mode?: string | null;
   allowed_app_environments?: string[] | null;
   reference_code?: string | null;
+  prize_product_id?: string | null;
+  share_message?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -91,6 +93,8 @@ function mapCampaign(row: CampaignRow, sections: SectionRow[]): Campaign {
     appParticipationMode: (row.app_participation_mode as Campaign['appParticipationMode']) ?? 'off',
     allowedAppEnvironments: (row.allowed_app_environments as Campaign['allowedAppEnvironments']) ?? [],
     referenceCode: row.reference_code ?? undefined,
+    prizeProductId: row.prize_product_id ?? undefined,
+    shareMessage: row.share_message ?? undefined,
 
     createdAt: row.created_at,
     updatedAt: row.updated_at,

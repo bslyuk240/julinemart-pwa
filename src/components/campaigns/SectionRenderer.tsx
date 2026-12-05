@@ -131,6 +131,8 @@ export default function SectionRenderer({
                 appMode={campaign.appParticipationMode ?? 'off'}
                 allowedEnvs={campaign.allowedAppEnvironments ?? []}
                 referenceCode={campaign.referenceCode ?? undefined}
+                shareMessage={campaign.shareMessage ?? undefined}
+                hasShareImage={Boolean(campaign.prizeProductId)}
               />
             );
           default:

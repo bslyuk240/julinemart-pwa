@@ -323,6 +323,9 @@ export interface Campaign {
   appParticipationMode?: AppParticipationMode;
   allowedAppEnvironments?: AppEnvironment[];
   referenceCode?: string | null;
+  // Reward item whose photo is the hunt's share image, and the share message.
+  prizeProductId?: string | null;
+  shareMessage?: string | null;
 
   createdAt: string;
   updatedAt: string;

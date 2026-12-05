@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Map as MapIcon, Trophy, Users } from 'lucide-react';
+import { Map as MapIcon, Share2, Trophy, Users } from 'lucide-react';
+import { huntShareText, loadHuntShareImage, shareHunt } from '@/lib/campaigns/share-hunt';
 import { useCustomerAuth } from '@/context/customer-auth-context';
 import { huntCall, useTreasureHunt } from '@/context/treasure-hunt-context';
 import { getAppEnvironment, type AppEnvironment as RunEnv } from '@/lib/mobile/platform';
@@ -26,6 +27,8 @@ export default function TreasureHuntSection({
   appMode = 'off',
   allowedEnvs = [],
   referenceCode,
+  shareMessage,
+  hasShareImage = false,
 }: {
   campaignId: string;
   slug: string;
@@ -34,6 +37,8 @@ export default function TreasureHuntSection({
   appMode?: AppParticipationMode;
   allowedEnvs?: AppEnvironment[];
   referenceCode?: string;
+  shareMessage?: string;
+  hasShareImage?: boolean;
 }) {
   const router = useRouter();
   const { isAuthenticated, isLoading } = useCustomerAuth();
@@ -46,6 +51,16 @@ export default function TreasureHuntSection({
   // Detected after mount (null until then) so server and client HTML match.
   const [env, setEnv] = useState<RunEnv | null>(null);
   const [serverSaysApp, setServerSaysApp] = useState(false);
+  const [shareImage, setShareImage] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (hasShareImage) loadHuntShareImage(`/api/campaigns/${slug}/share-image`).then(setShareImage);
+  }, [hasShareImage, slug]);
+
+  async function share() {
+    const r = await shareHunt(huntShareText(shareMessage, `${window.location.origin}/campaigns/${slug}?src=share`), shareImage);
+    if (r === 'copied') toast.success('Hunt message and link copied. Paste it anywhere.');
+  }
 
   useEffect(() => {
     const e = getAppEnvironment();
@@ -241,6 +256,16 @@ export default function TreasureHuntSection({
         <div className="mt-4">
           <CampaignAppGateway campaignId={campaignId} slug={slug} referenceCode={referenceCode} allowedEnvs={allowedEnvs} env={env} required={false} />
         </div>
+      )}
+
+      {!finalized && (
+        <button
+          type="button"
+          onClick={share}
+          className="mt-4 inline-flex items-center gap-2 rounded-full border border-purple-300 px-4 py-2 text-sm font-semibold text-purple-800"
+        >
+          <Share2 className="h-4 w-4" aria-hidden /> Share this hunt
+        </button>
       )}
 
       {error && <p className="mt-3 text-sm text-red-700" role="alert">{error}</p>}
