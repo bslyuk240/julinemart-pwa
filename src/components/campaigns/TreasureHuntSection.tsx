@@ -130,7 +130,7 @@ export default function TreasureHuntSection({
   const closedAwaitingResults = Boolean(status && !status.is_open && !finalized && !notStarted);
 
   return (
-    <section className="rounded-3xl border border-purple-100 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="th-heading">
+    <section id="treasure-hunt" className="scroll-mt-20 rounded-3xl border border-purple-100 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="th-heading">
       <div className="mb-4 flex items-center gap-2 text-purple-700">
         <MapIcon className="h-5 w-5" aria-hidden />
         <h2 id="th-heading" className="text-lg font-semibold sm:text-xl">
