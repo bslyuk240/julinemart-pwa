@@ -16,6 +16,7 @@ import GoogleSignInButton from '@/components/auth/google-sign-in-button';
 import { trackSignupSuccess } from '@/lib/gtag';
 import ConfirmEmailPanel from '@/components/auth/confirm-email-panel';
 import { confirmRedirectUrl, isExistingAccountResponse, needsEmailConfirmation } from '@/lib/auth-confirm';
+import { safeRedirect, SIGNUP_REDIRECT_KEY } from '@/lib/safe-redirect';
 
 export default function SignupPage() {
   // Mobile tier (docs/mobile-tier-plan.md, wave 3): full-screen sign-in below md —
@@ -32,12 +33,15 @@ export default function SignupPage() {
     confirmPassword: '',
     agreeToTerms: false,
   });
+  // Where to go after sign-up (?redirect=, same-origin paths only), like /login.
+  const [redirectTo, setRedirectTo] = useState('/account');
   // Pre-fill from a link elsewhere in the app (e.g. after a giveaway entry) —
   // read directly from window.location.search in an effect rather than
   // next/navigation's useSearchParams(), which would require wrapping this
   // page in a Suspense boundary it doesn't otherwise need.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    setRedirectTo(safeRedirect(params.get('redirect')));
     const firstName = params.get('firstName');
     const lastName = params.get('lastName');
     const email = params.get('email');
@@ -138,6 +142,7 @@ export default function SignupPage() {
       // saved by the handle_new_customer trigger and SIGNUP is logged there too,
       // so show the check-your-email screen. Sign-up tracking fires on /auth/confirmed.
       if (needsEmailConfirmation(signUpData)) {
+        try { window.localStorage.setItem(SIGNUP_REDIRECT_KEY, redirectTo); } catch { /* storage unavailable */ }
         setPendingEmail(formData.email.trim());
         return;
       }
@@ -168,7 +173,7 @@ export default function SignupPage() {
       toast.success('Account created! Welcome to JulineMart!');
       trackSignupSuccess({ method: 'email' });
       // SIGNUP is logged server-side via the handle_new_customer DB trigger.
-      router.push('/account');
+      router.push(redirectTo);
     } catch (err: any) {
       console.error('Registration error:', err);
       toast.error('Registration failed. Please try again.');
@@ -197,7 +202,7 @@ export default function SignupPage() {
 
         <div className={clsx('bg-white rounded-lg shadow-md p-8', tier && 'max-md:bg-transparent max-md:p-0 max-md:shadow-none')}>
           <div className="mb-6">
-            <GoogleSignInButton text="signup" redirectTo="/account" />
+            <GoogleSignInButton text="signup" redirectTo={redirectTo} />
           </div>
 
           <div className="relative my-6">
@@ -267,7 +272,7 @@ export default function SignupPage() {
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
               Already have an account?{' '}
-              <Link href="/login" className="text-primary-600 hover:text-primary-700 font-medium">Sign in</Link>
+              <Link href={redirectTo === '/account' ? '/login' : `/login?redirect=${encodeURIComponent(redirectTo)}`} className="text-primary-600 hover:text-primary-700 font-medium">Sign in</Link>
             </p>
           </div>
         </div>

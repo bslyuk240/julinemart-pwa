@@ -12,6 +12,7 @@ import { useMobileTier } from '@/components/mobile/mobile-tier-context';
 import MobileTopBar from '@/components/mobile/shell/mobile-top-bar';
 import { supabase } from '@/lib/supabase/client';
 import { resendConfirmation } from '@/lib/auth-confirm';
+import { safeRedirect, SIGNUP_REDIRECT_KEY } from '@/lib/safe-redirect';
 import { trackSignupSuccess } from '@/lib/gtag';
 
 type State = 'checking' | 'ok' | 'signin' | 'error';
@@ -31,6 +32,7 @@ export default function EmailConfirmedPage() {
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const decided = useRef(false);
+  const [target, setTarget] = useState('/account');
 
   useEffect(() => {
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -76,7 +78,13 @@ export default function EmailConfirmedPage() {
         trackSignupSuccess({ method: 'email' });
       }
     } catch { /* storage unavailable */ }
-    const t = setTimeout(() => router.replace('/account'), 2500);
+    let next = '/account';
+    try {
+      next = safeRedirect(window.localStorage.getItem(SIGNUP_REDIRECT_KEY));
+      window.localStorage.removeItem(SIGNUP_REDIRECT_KEY);
+    } catch { /* storage unavailable */ }
+    setTarget(next);
+    const t = setTimeout(() => router.replace(next), 2500);
     return () => clearTimeout(t);
   }, [state, router]);
 
@@ -127,7 +135,7 @@ export default function EmailConfirmedPage() {
               </h2>
               <p className="mt-3 text-sm text-gray-600">Welcome to JulineMart! Taking you to your account…</p>
               <Link
-                href="/account"
+                href={target}
                 className="mt-6 inline-flex w-full items-center justify-center rounded-lg bg-primary-600 px-4 py-3 text-sm font-medium text-white hover:bg-primary-700"
               >
                 Continue
