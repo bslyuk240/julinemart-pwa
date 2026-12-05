@@ -60,6 +60,13 @@ function mapSection(row: SectionRow): CampaignSection {
 }
 
 function mapCampaign(row: CampaignRow, sections: SectionRow[]): Campaign {
+  const heroConfig = (row.hero_config as unknown as Campaign['heroConfig']) ?? {
+    headline: '',
+    subtitle: '',
+    ctaLabel: 'Shop Now',
+  };
+  // Hunt pages have no product grid, so the hero button's default '#campaign-products' goes nowhere.
+  if (row.campaign_kind === 'treasure_hunt' && !heroConfig.ctaActionUrl) heroConfig.ctaActionUrl = '#treasure-hunt';
   return {
     id: row.id,
     slug: row.slug,
@@ -74,11 +81,7 @@ function mapCampaign(row: CampaignRow, sections: SectionRow[]): Campaign {
     templateId: row.template_id ?? undefined,
 
     sectionLayout: sections.map(mapSection),
-    heroConfig: (row.hero_config as unknown as Campaign['heroConfig']) ?? {
-      headline: '',
-      subtitle: '',
-      ctaLabel: 'Shop Now',
-    },
+    heroConfig,
     vendorOverride: (row.vendor_override as unknown as Campaign['vendorOverride']) ?? undefined,
     productSelectionRules: (row.product_selection_rules as unknown as Campaign['productSelectionRules']) ?? {
       source: 'automatic',
