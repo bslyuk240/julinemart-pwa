@@ -70,7 +70,11 @@ export default async function CampaignLandingPage({ params }: CampaignPageProps)
     (!found.startDate || new Date(found.startDate).getTime() <= now) &&
     (!found.endDate || new Date(found.endDate).getTime() >= now);
 
-  if (found.status !== 'active' || !withinWindow) {
+  // A treasure hunt page stays up before its start (countdown) and after it
+  // closes (results); the hunt section itself handles those states.
+  const huntVisible =
+    found.campaignKind === 'treasure_hunt' && (found.status === 'active' || found.status === 'expired');
+  if (!huntVisible && (found.status !== 'active' || !withinWindow)) {
     return <CampaignOffline variant="inactive" />;
   }
 

@@ -41,6 +41,7 @@ import ActionSheet from '@/components/mobile/primitives/action-sheet';
 import { useCart } from '@/hooks/use-cart';
 import { haptic } from '@/lib/mobile/haptics';
 import Spinner from '@/components/ui/spinner';
+import SubmitTreasureButton from '@/components/campaigns/SubmitTreasureButton';
 
 // Badge configuration helper
 const getBadgeConfig = (tagSlug: string) => {
@@ -1106,6 +1107,7 @@ export default function ProductDetailPage({ initialProduct }: ProductDetailPageP
 
             {/* Add to Cart Section */}
             <div className="space-y-3 md:space-y-4 border-t pt-4 md:pt-6">
+              <SubmitTreasureButton productId={product.supabaseId} productName={decodeHtmlEntities(product.name)} />
               <JulineMartProtectBadge className={clsx('mb-1', tier && 'max-md:hidden')} />
               <ProductWarrantyBadge
                 warrantyType={product.warranty_type}
