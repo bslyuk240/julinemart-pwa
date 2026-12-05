@@ -18,6 +18,7 @@ import { trackLoginSuccess } from '@/lib/gtag';
 import { logActivity } from '@/lib/logActivity';
 import ConfirmEmailPanel from '@/components/auth/confirm-email-panel';
 import { resendConfirmation } from '@/lib/auth-confirm';
+import { safeRedirect } from '@/lib/safe-redirect';
 
 function LoginContent() {
   // Mobile tier (docs/mobile-tier-plan.md, wave 3): full-screen sign-in below md —
@@ -25,7 +26,7 @@ function LoginContent() {
   const tier = useMobileTier() !== null;
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/account';
+  const redirect = safeRedirect(searchParams.get('redirect'));
 
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
