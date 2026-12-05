@@ -19,6 +19,8 @@ import VisualViewportBottomSync from '@/components/layout/visual-viewport-bottom
 import PaystackPreloader from '@/components/payments/paystack-preloader';
 import LaunchSplash from '@/components/pwa/launch-splash';
 import RewardsBootstrap from '@/components/rewards/rewards-bootstrap';
+import { TreasureHuntProvider } from '@/context/treasure-hunt-context';
+import TreasureHuntPanel from '@/components/campaigns/TreasureHuntPanel';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -98,18 +100,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <NativeBackButton />
         <PWAStandaloneTracker />
         <CustomerAuthProvider>
-          <RewardsBootstrap />
-          <PushNotificationManager />
-          <WebPushManager />
-          <GlobalPullToRefresh>
-            <ConditionalChrome>{children}</ConditionalChrome>
-            <Toaster position="top-center" richColors />
-            <PWAInstallPrompt />
-            <NotificationPermissionPrompt />
-            <CookieConsentBanner />
-            <GoogleAnalytics />
-          </GlobalPullToRefresh>
-          <SupportChatWidget />
+          <TreasureHuntProvider>
+            <RewardsBootstrap />
+            <PushNotificationManager />
+            <WebPushManager />
+            <GlobalPullToRefresh>
+              <ConditionalChrome>{children}</ConditionalChrome>
+              <Toaster position="top-center" richColors />
+              <PWAInstallPrompt />
+              <NotificationPermissionPrompt />
+              <CookieConsentBanner />
+              <GoogleAnalytics />
+            </GlobalPullToRefresh>
+            <SupportChatWidget />
+            <TreasureHuntPanel />
+          </TreasureHuntProvider>
         </CustomerAuthProvider>
       </body>
     </html>

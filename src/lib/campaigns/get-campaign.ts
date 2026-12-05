@@ -27,6 +27,7 @@ interface CampaignRow {
   // secret code must never be serialized into the page sent to the browser.
   campaign_kind?: string | null;
   grand_prize_description?: string | null;
+  community_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -83,6 +84,7 @@ function mapCampaign(row: CampaignRow, sections: SectionRow[]): Campaign {
 
     campaignKind: (row.campaign_kind as CampaignKind | undefined) ?? 'merchandising',
     grandPrizeDescription: row.grand_prize_description ?? undefined,
+    communityName: row.community_name ?? undefined,
 
     createdAt: row.created_at,
     updatedAt: row.updated_at,

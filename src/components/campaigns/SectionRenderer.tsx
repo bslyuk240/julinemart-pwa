@@ -12,6 +12,7 @@ import OfferSection from '@/components/campaigns/OfferSection';
 import ReviewsSection from '@/components/campaigns/ReviewsSection';
 import MediaGallerySection from '@/components/campaigns/MediaGallerySection';
 import GiveawayEntrySection from '@/components/campaigns/GiveawayEntrySection';
+import TreasureHuntSection from '@/components/campaigns/TreasureHuntSection';
 
 // FE-303 — maps the campaign_sections payload to components in order.
 // Unrecognized/unsupported section types are silently skipped rather than
@@ -117,6 +118,16 @@ export default function SectionRenderer({
                 endDate={campaign.endDate}
                 grandPrizeDescription={campaign.grandPrizeDescription ?? undefined}
                 qrVariants={qrVariants}
+              />
+            );
+          case 'treasure_hunt':
+            return (
+              <TreasureHuntSection
+                key={section.id}
+                campaignId={campaign.id}
+                slug={campaign.slug}
+                publicTitle={campaign.publicTitle}
+                rules={campaign.campaignObjective}
               />
             );
           default:
