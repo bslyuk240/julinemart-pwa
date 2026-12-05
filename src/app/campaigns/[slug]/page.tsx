@@ -24,6 +24,11 @@ import CampaignOffline from '@/components/campaigns/CampaignOffline';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://julinemart.com';
 const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || 'JulineMart';
 
+// A hunt with a reward item previews with that item's photo.
+function huntShareImage(c: { campaignKind?: string; prizeProductId?: string | null; slug: string }) {
+  return c.campaignKind === 'treasure_hunt' && c.prizeProductId ? `${SITE_URL}/api/campaigns/${c.slug}/share-image` : undefined;
+}
+
 interface CampaignPageProps {
   params: Promise<{ slug: string }>;
 }
@@ -36,7 +41,7 @@ export async function generateMetadata({ params }: CampaignPageProps): Promise<M
     return { title: `${SITE_NAME} | Campaign` };
   }
 
-  const shareImageUrl = getCampaignShareImageUrl(campaign.heroConfig, SITE_URL);
+  const shareImageUrl = huntShareImage(campaign) ?? getCampaignShareImageUrl(campaign.heroConfig, SITE_URL);
 
   return {
     title: `${campaign.publicTitle} | ${SITE_NAME}`,
