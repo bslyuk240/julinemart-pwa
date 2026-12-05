@@ -128,6 +128,9 @@ export default function SectionRenderer({
                 slug={campaign.slug}
                 publicTitle={campaign.publicTitle}
                 rules={campaign.campaignObjective}
+                appMode={campaign.appParticipationMode ?? 'off'}
+                allowedEnvs={campaign.allowedAppEnvironments ?? []}
+                referenceCode={campaign.referenceCode ?? undefined}
               />
             );
           default:

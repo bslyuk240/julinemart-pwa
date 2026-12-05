@@ -28,6 +28,9 @@ interface CampaignRow {
   campaign_kind?: string | null;
   grand_prize_description?: string | null;
   community_name?: string | null;
+  app_participation_mode?: string | null;
+  allowed_app_environments?: string[] | null;
+  reference_code?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -85,6 +88,9 @@ function mapCampaign(row: CampaignRow, sections: SectionRow[]): Campaign {
     campaignKind: (row.campaign_kind as CampaignKind | undefined) ?? 'merchandising',
     grandPrizeDescription: row.grand_prize_description ?? undefined,
     communityName: row.community_name ?? undefined,
+    appParticipationMode: (row.app_participation_mode as Campaign['appParticipationMode']) ?? 'off',
+    allowedAppEnvironments: (row.allowed_app_environments as Campaign['allowedAppEnvironments']) ?? [],
+    referenceCode: row.reference_code ?? undefined,
 
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -205,4 +211,31 @@ export async function getCampaignQrVariantRefs(
 
   if (error || !data) return [];
   return data.map((row: { id: string; tracking_slug: string }) => ({ id: row.id, trackingSlug: row.tracking_slug }));
+}
+
+/**
+ * Slug of the treasure hunt with this hunt code ("Find your treasure hunt"),
+ * whatever its listing, so a player who installed the app can get back to
+ * the exact hunt. Only hunts whose page is up (active or ended) resolve.
+ */
+export async function getTreasureHuntSlugByReference(code: string): Promise<string | null> {
+  if (!/^[A-Z0-9]{6}$/.test(code)) return null;
+  const { data } = await getSupabaseServerClient()
+    .from('campaigns')
+    .select('slug')
+    .eq('reference_code', code)
+    .eq('campaign_kind', 'treasure_hunt')
+    .in('status', ['active', 'expired'])
+    .maybeSingle<{ slug: string }>();
+  return data?.slug ?? null;
+}
+
+/** Whether any treasure hunt is running, for the homepage "Find your hunt" entry. */
+export async function hasActiveTreasureHunt(): Promise<boolean> {
+  const { count } = await getSupabaseServerClient()
+    .from('campaigns')
+    .select('id', { count: 'exact', head: true })
+    .eq('campaign_kind', 'treasure_hunt')
+    .eq('status', 'active');
+  return (count ?? 0) > 0;
 }

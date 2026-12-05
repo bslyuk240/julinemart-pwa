@@ -7,11 +7,12 @@ import { trackPwaInstallAccepted, trackPwaInstallPromptShown } from '@/lib/gtag'
 import { safeStorage } from '@/lib/safe-storage';
 import { getOrCreateAnonymousId } from '@/lib/analytics/anonymous-id';
 import { useQuietFlowRoute } from '@/hooks/use-quiet-flow-route';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+import {
+  isCampaignGatewayVisible,
+  promptInstall,
+  subscribeInstallPrompt,
+  type BeforeInstallPromptEvent,
+} from '@/lib/pwa/install-prompt';
 
 const DISMISSED_KEY   = 'pwa-install-dismissed';
 const VISIT_COUNT_KEY = 'jm_visit_count';
@@ -56,7 +57,7 @@ export default function PWAInstallPrompt() {
   const hasTrackedPromptShownRef = useRef(false);
   // On phone flow screens the timer still runs; the sheet waits for the next page.
   const quiet = useQuietFlowRoute();
-  const visible = showPrompt && !quiet;
+  const visible = showPrompt && !quiet && !isCampaignGatewayVisible();
 
   useEffect(() => {
     const isInStandalone =
@@ -86,17 +87,14 @@ export default function PWAInstallPrompt() {
       return () => clearTimeout(t);
     } else {
       // Android: wait for the browser install prompt, then wait 15 seconds
-      const handler = (e: Event) => {
-        e.preventDefault();
-        setDeferredPrompt(e as BeforeInstallPromptEvent);
-        const t = setTimeout(() => setShowPrompt(true), 15 * 1000);
-        // store timeout id for cleanup — we do it via returned cleanup
-        (handler as any)._timeout = t;
-      };
-      window.addEventListener('beforeinstallprompt', handler);
+      let t: ReturnType<typeof setTimeout> | undefined;
+      const unsubscribe = subscribeInstallPrompt((e) => {
+        setDeferredPrompt(e);
+        if (e && !t) t = setTimeout(() => setShowPrompt(true), 15 * 1000);
+      });
       return () => {
-        window.removeEventListener('beforeinstallprompt', handler);
-        if ((handler as any)._timeout) clearTimeout((handler as any)._timeout);
+        unsubscribe();
+        if (t) clearTimeout(t);
       };
     }
   }, []);
@@ -128,8 +126,7 @@ export default function PWAInstallPrompt() {
 
     logPwaEvent({ event_name: 'pwa_install_clicked', platform: 'android_desktop' });
 
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    const outcome = await promptInstall();
 
     if (outcome === 'accepted') {
       trackPwaInstallAccepted({ platform: 'android_desktop' });

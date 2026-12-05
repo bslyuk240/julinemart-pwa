@@ -7,7 +7,10 @@ import { toast } from 'sonner';
 import { Map as MapIcon, Trophy, Users } from 'lucide-react';
 import { useCustomerAuth } from '@/context/customer-auth-context';
 import { huntCall, useTreasureHunt } from '@/context/treasure-hunt-context';
-import type { TreasureHuntProgress, TreasureHuntPublicStatus } from '@/types/campaigns';
+import { getAppEnvironment, type AppEnvironment as RunEnv } from '@/lib/mobile/platform';
+import { logHuntEvent } from '@/lib/campaigns/hunt-analytics';
+import CampaignAppGateway from '@/components/campaigns/CampaignAppGateway';
+import type { AppEnvironment, AppParticipationMode, TreasureHuntProgress, TreasureHuntPublicStatus } from '@/types/campaigns';
 
 function formatWhen(iso: string | null | undefined) {
   if (!iso) return '';
@@ -20,11 +23,17 @@ export default function TreasureHuntSection({
   slug,
   publicTitle,
   rules,
+  appMode = 'off',
+  allowedEnvs = [],
+  referenceCode,
 }: {
   campaignId: string;
   slug: string;
   publicTitle: string;
   rules?: string;
+  appMode?: AppParticipationMode;
+  allowedEnvs?: AppEnvironment[];
+  referenceCode?: string;
 }) {
   const router = useRouter();
   const { isAuthenticated, isLoading } = useCustomerAuth();
@@ -34,6 +43,21 @@ export default function TreasureHuntSection({
   const [optIn, setOptIn] = useState(false); // unticked: consent must be an active choice
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Detected after mount (null until then) so server and client HTML match.
+  const [env, setEnv] = useState<RunEnv | null>(null);
+  const [serverSaysApp, setServerSaysApp] = useState(false);
+
+  useEffect(() => {
+    const e = getAppEnvironment();
+    setEnv(e);
+    if (new URLSearchParams(window.location.search).get('src') === 'hunt_code') logHuntEvent('hunt_code_recovered', campaignId, { env: e });
+    if (appMode !== 'off' && (allowedEnvs as string[]).includes(e)) logHuntEvent('hunt_opened_in_app', campaignId, { env: e });
+  }, [campaignId, appMode, allowedEnvs]);
+
+  const envAllowed = env !== null && (allowedEnvs as string[]).includes(env);
+  const showGateway = appMode !== 'off' && env !== null && (!envAllowed || serverSaysApp);
+  // 'require' blocks play here; until detection finishes, hold the join UI back.
+  const playBlocked = appMode === 'require' && (env === null || showGateway);
 
   useEffect(() => {
     fetch(`/api/treasure-hunt/public-status?slug=${encodeURIComponent(slug)}`)
@@ -44,11 +68,14 @@ export default function TreasureHuntSection({
 
   useEffect(() => {
     if (isLoading || !isAuthenticated) return;
+    // Results stay viewable anywhere; a live restricted hunt is only played in the app.
+    if (playBlocked && !status?.finalized) return;
     huntCall('progress', { campaign_id: campaignId }).then((r) => {
       if (r.ok && r.progress) setProgress(r.progress);
+      else if (r.error === 'app_environment_required') setServerSaysApp(true);
       else if (r.status === 403) setError(r.message ?? null);
     });
-  }, [campaignId, isAuthenticated, isLoading]);
+  }, [campaignId, isAuthenticated, isLoading, playBlocked, status?.finalized]);
 
   const source = useMemo(() => {
     if (typeof window === 'undefined') return undefined;
@@ -64,6 +91,10 @@ export default function TreasureHuntSection({
     setError(null);
     const r = await huntCall('join', { campaign_id: campaignId, marketing_opt_in: optIn, source });
     setJoining(false);
+    if (r.error === 'app_environment_required') {
+      setServerSaysApp(true);
+      return;
+    }
     if (!r.ok || !r.progress) {
       setError(r.message ?? 'Could not join. Please try again.');
       return;
@@ -81,6 +112,7 @@ export default function TreasureHuntSection({
   const result = status?.result;
   const finalized = status?.finalized || progress?.finalized;
   const notStarted = status && !status.is_open && !finalized && status.starts_at && new Date(status.starts_at).getTime() > Date.now();
+  const closedAwaitingResults = Boolean(status && !status.is_open && !finalized && !notStarted);
 
   return (
     <section className="rounded-3xl border border-purple-100 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="th-heading">
@@ -146,6 +178,12 @@ export default function TreasureHuntSection({
             </div>
           )}
         </div>
+      ) : playBlocked && !closedAwaitingResults ? (
+        env && showGateway ? (
+          <CampaignAppGateway campaignId={campaignId} slug={slug} referenceCode={referenceCode} allowedEnvs={allowedEnvs} env={env} required />
+        ) : (
+          <div className="h-24 animate-pulse rounded-2xl bg-gray-50" aria-hidden />
+        )
       ) : notStarted ? (
         <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-700">The hunt starts {formatWhen(status?.starts_at)}. Come back then for your first clue.</p>
       ) : status && !status.is_open ? (
@@ -196,6 +234,12 @@ export default function TreasureHuntSection({
           >
             {joining ? 'Joining…' : 'Join the hunt'}
           </button>
+        </div>
+      )}
+
+      {!finalized && !closedAwaitingResults && !playBlocked && showGateway && env && !progress?.joined && (
+        <div className="mt-4">
+          <CampaignAppGateway campaignId={campaignId} slug={slug} referenceCode={referenceCode} allowedEnvs={allowedEnvs} env={env} required={false} />
         </div>
       )}
 
