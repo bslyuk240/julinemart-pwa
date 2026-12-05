@@ -10,7 +10,8 @@ import CampaignOffersStrip from '@/components/campaigns/CampaignOffersStrip';
 import CampaignOffersPopup from '@/components/campaigns/CampaignOffersPopup';
 import GiftsHomeSection from '@/components/home/gifts-home-section';
 import { getHomepageSectionsData } from '@/lib/homepage-sections';
-import { getActiveCampaignSummaries } from '@/lib/campaigns/get-campaign';
+import { getActiveCampaignSummaries, hasActiveTreasureHunt } from '@/lib/campaigns/get-campaign';
+import HuntCodeEntry from '@/components/campaigns/HuntCodeEntry';
 import { getHomePromo, getPwaSettings, normalizeHeroAds } from '@/lib/home/pwa-settings';
 import { HomeHelpLinks, HomePromoStrip, HomeTopBar } from '@/components/home/home-phone-chrome';
 
@@ -28,9 +29,10 @@ async function HomeSectionsFetcher({ phoneAds }: { phoneAds: HeroAd[] }) {
 // Phones get the mobile tier (src/lib/mobile/mobile-tier-routes.ts): their own top bar,
 // tonal sections and rails (max-md: / md:hidden), and the tab bar. Desktop is unchanged.
 export default async function HomePage() {
-  const [activeCampaigns, settings] = await Promise.all([
+  const [activeCampaigns, settings, huntRunning] = await Promise.all([
     CAMPAIGNS_ENABLED ? getActiveCampaignSummaries() : Promise.resolve([]),
     getPwaSettings(),
+    CAMPAIGNS_ENABLED ? hasActiveTreasureHunt() : Promise.resolve(false),
   ]);
   const heroAds = normalizeHeroAds(settings?.hero_ads);
   const promo = await getHomePromo(settings?.banner);
@@ -49,6 +51,8 @@ export default async function HomePage() {
       </section>
 
       <CampaignOffersStrip campaigns={activeCampaigns} />
+
+      {huntRunning && <HuntCodeEntry />}
 
       {activeCampaigns.length > 0 && <CampaignOffersPopup campaigns={activeCampaigns} />}
 

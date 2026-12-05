@@ -25,6 +25,25 @@ export async function POST(request: NextRequest) {
     if (!event_name) {
       return NextResponse.json({ success: false, message: 'Missing event_name' }, { status: 400 });
     }
+    // Public endpoint: keep rows small and well-formed.
+    const str = (v: unknown, max: number) => v === undefined || v === null || (typeof v === 'string' && v.length <= max);
+    const metaOk =
+      metadata === undefined ||
+      metadata === null ||
+      (typeof metadata === 'object' &&
+        !Array.isArray(metadata) &&
+        Object.keys(metadata).length <= 10 &&
+        Object.values(metadata).every((v) => typeof v === 'boolean' || typeof v === 'number' || (typeof v === 'string' && v.length <= 200)));
+    if (
+      !/^[a-z][a-z0-9_]{1,59}$/.test(event_name) ||
+      !str(platform, 40) ||
+      !str(anonymous_id, 64) ||
+      !str(customer_id, 64) ||
+      !str(source_page, 300) ||
+      !metaOk
+    ) {
+      return NextResponse.json({ success: false, message: 'Invalid event' }, { status: 400 });
+    }
 
     const user_agent = request.headers.get('user-agent') || '';
 

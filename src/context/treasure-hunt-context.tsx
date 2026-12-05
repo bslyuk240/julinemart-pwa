@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useCustomerAuth } from '@/context/customer-auth-context';
 import { getAuthHeader } from '@/lib/supabase/client';
+import { getAppEnvironment } from '@/lib/mobile/platform';
 import type { TreasureHuntProgress } from '@/types/campaigns';
 
 // "Treasure Hunt Mode" (PRD §8): set when the player starts hunting from the
@@ -35,7 +36,8 @@ export async function huntCall(
     const res = await fetch(`/api/treasure-hunt/${action}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...auth },
-      body: JSON.stringify(body),
+      // Where the page runs, for app-exclusive hunts (JLO decides; best-effort signal).
+      body: JSON.stringify({ ...body, app_env: getAppEnvironment() }),
       cache: 'no-store',
     });
     const data = await res.json().catch(() => ({}));

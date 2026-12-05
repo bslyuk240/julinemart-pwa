@@ -31,6 +31,19 @@
                 />
             </intent-filter>
 
+            <!-- Campaign pages (treasure hunts) open in the app. Needs a new app
+                 release; assetlinks.json already lists the signing keys. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="julinemart.com"
+                    android:pathPrefix="/campaigns/"
+                />
+            </intent-filter>
+
             <!-- Custom URI scheme (reliable fallback) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
